@@ -44,8 +44,6 @@ const ai = new GoogleGenAI({
 
 
 
-
-
 /**
  * Monday launch AI architecture:
  *
@@ -214,7 +212,6 @@ async function generateJSONWithFallback(prompt: string): Promise<any> {
     'AI_CAPACITY_UNAVAILABLE'
   );
 }
-
 
 
 // Helper for safe JSON extraction from Gemini response
@@ -510,7 +507,6 @@ app.post('/api/auth/register', async (req, res) => {
     });
   }
 });
-
 
 
 // LOGIN
@@ -1050,7 +1046,7 @@ app.post('/api/interview/generate-questions', async (req, res) => {
       resumeScore,
       focusAreas
     } = req.body;
-    
+
 const numQuestions = 8;
     if (!process.env.GEMINI_API_KEY) {
       return res.json({
@@ -1127,7 +1123,6 @@ INTERVIEW QUESTION REQUIREMENTS:
 9. Do NOT generate multiple questions that are simply reworded versions of each other.
 
 10. Do NOT repeatedly ask the candidate to elaborate on the same answer.
-
 
 11. For HR interviews, make all 8 questions substantially different:
     - Introduction / background
@@ -1455,11 +1450,10 @@ RETURN STRICTLY JSON:
 
 
 
-
 // Full Interview Evaluation Endpoint
 app.post('/api/interview/evaluate', async (req, res) => {
   try {
-    
+
   const {
   transcript,
   roundType,
@@ -1734,7 +1728,7 @@ Return STRICTLY JSON format:
 app.post('/api/flashcards', async (req, res) => {
   try {
     const { topic } = req.body;
-    
+
     if (!process.env.GEMINI_API_KEY) {
       return res.json({
         flashcards: [
@@ -1773,7 +1767,7 @@ console.log('========================================');
 if (parsed) {
   return res.json(parsed);
 }
-    
+
     else {
       res.status(500).json({ error: 'Failed to generate flashcards' });
     }
@@ -1784,6 +1778,7 @@ if (parsed) {
 
 export { app };
 
+// Vercel serverless function handler
 export default function handler(req: any, res: any) {
   return app(req, res);
 }
