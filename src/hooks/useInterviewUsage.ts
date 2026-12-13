@@ -3,10 +3,12 @@ import { createClient } from '@supabase/supabase-js';
 import { useAuth } from '../context/AuthContext';
 import { SubscriptionQuota } from '../types';
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-);
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase =
+  supabaseUrl && supabaseAnonKey
+    ? createClient(supabaseUrl, supabaseAnonKey)
+    : null;
 
 function getLocalLocalDateString() {
   const d = new Date();
@@ -42,31 +44,42 @@ export function useInterviewUsage() {
       }
 
       // Authenticated Supabase client
-      const client = token
-        ? createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
+      const client = !supabase
+        ? null
+        : token
+        ? createClient(supabaseUrl, supabaseAnonKey, {
             global: { headers: { Authorization: `Bearer ${token}` } }
           })
         : supabase;
 
-      // 1. Direct select query on daily_interview_usage filtering by local current date and user ID
-      const { data: usageData, error: usageError } = await client
-        .from('daily_interview_usage')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('usage_date', todayLocal)
-        .maybeSingle();
+      let usageData: any = null;
+      let subData: any = null;
 
-      if (usageError) {
-        console.warn('[useInterviewUsage] Usage query warning:', usageError.message);
+      if (client) {
+        // 1. Direct select query on daily_interview_usage filtering by local current date and user ID
+        const usageRes = await client
+          .from('daily_interview_usage')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('usage_date', todayLocal)
+          .maybeSingle();
+
+        usageData = usageRes.data;
+
+        if (usageRes.error) {
+          console.warn('[useInterviewUsage] Usage query warning:', usageRes.error.message);
+        }
+
+        // 2. Direct select query on user_subscriptions for active plan
+        const subRes = await client
+          .from('user_subscriptions')
+          .select('*, subscription_plans(*)')
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .maybeSingle();
+
+        subData = subRes.data;
       }
-
-      // 2. Direct select query on user_subscriptions for active plan
-      const { data: subData } = await client
-        .from('user_subscriptions')
-        .select('*, subscription_plans(*)')
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .maybeSingle();
 
       let dailyLimit = 3;
       let planCode: 'starter' | 'pro' = 'starter';

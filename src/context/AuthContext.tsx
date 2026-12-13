@@ -14,10 +14,12 @@ import {
 } from "../types";
 
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-);
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase =
+  supabaseUrl && supabaseAnonKey
+    ? createClient(supabaseUrl, supabaseAnonKey)
+    : null;
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -187,6 +189,7 @@ export const AuthProvider: React.FC<{
     let cancelled = false;
 
     const loadEvaluations = async () => {
+      if (!supabase) return;
       const { data, error } = await supabase
         .from('interview_evaluations')
         .select('*')
